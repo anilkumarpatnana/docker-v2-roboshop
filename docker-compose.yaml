@@ -1,0 +1,100 @@
+networks:
+  default:
+    name: roboshop
+    external: true
+
+volumes:
+  mongodb-data:
+  redis-data:
+  mysql-data:
+  rabbitmq-data:
+
+services:
+  mongodb:
+    build: ./mongodb
+    image: mongodb:7.0-v2
+    container_name: mongodb
+    volumes:
+    - mongodb-data:/data/db
+
+  redis:
+    build: ./redis
+    image: redis:7.0-v2
+    container_name: redis
+    volumes:
+    - redis-data:/data
+
+  mysql:
+    build: ./mysql
+    image: mysql:8.0-v2
+    container_name: mysql
+    env_file: ./mysql/.env
+    volumes:
+    - mysql-data:/var/lib/mysql
+
+  rabbitmq:
+    build: ./rabbitmq
+    image: rabbitmq:4.0-v2
+    container_name: rabbitmq
+    env_file: ./rabbitmq/.env
+    volumes:
+    - rabbitmq-data:/var/lib/rabbitmq
+
+  catalogue:
+    build: ./catalogue
+    image: catalogue:v2
+    container_name: catalogue
+    env_file: ./catalogue/.env
+    depends_on:
+    - mongodb
+
+  user:
+    build: ./user
+    image: user:v2
+    container_name: user
+    depends_on:
+    - mongodb
+    - redis
+
+  cart:
+    build: ./cart
+    image: cart:v2
+    container_name: cart
+    env_file: ./cart/.env
+    depends_on:
+    - redis
+
+  shipping:
+    build: ./shipping
+    image: shipping:v2
+    container_name: shipping
+    env_file: ./shipping/.env
+    depends_on:
+    - mysql
+
+  payment:
+    build: ./payment
+    image: payment:v2
+    container_name: payment
+    env_file: ./payment/.env
+    depends_on:
+    - rabbitmq
+
+  frontend:
+    build: ./frontend
+    image: frontend:v2
+    container_name: frontend
+    ports:
+    - 80:80
+    depends_on:
+    - mongodb
+    - redis
+    - mysql
+    - rabbitmq
+    - catalogue
+    - user
+    - cart
+    - shipping
+    - payment
+
+
